@@ -1,0 +1,4188 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- GUI в CoreGui чтобы было поверх всего
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RainbowFrameGUI"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 9999999
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = game:GetService("CoreGui") -- <<< главное изменение
+
+-- Главный Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 500, 0, 700)
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+mainFrame.ZIndex = 10
+mainFrame.ClipsDescendants = true
+
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 20)
+uiCorner.Parent = mainFrame
+
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Thickness = 3
+uiStroke.Parent = mainFrame
+uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+uiStroke.LineJoinMode = Enum.LineJoinMode.Round
+
+-- Радужная анимация
+task.spawn(function()
+    local hue = 0
+    while mainFrame.Parent do
+        hue = (hue + 1) % 360
+        uiStroke.Color = Color3.fromHSV(hue / 360, 1, 1)
+        task.wait(0.03)
+    end
+end)
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Text = "X"
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 20
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+closeButton.BorderSizePixel = 0
+closeButton.Size = UDim2.new(0, 24, 0, 24)
+closeButton.Position = UDim2.new(1, -5, 0, 5)
+closeButton.AnchorPoint = Vector2.new(1, 0)
+closeButton.Parent = mainFrame
+closeButton.ZIndex = 100
+
+local closeUICorner = Instance.new("UICorner")
+closeUICorner.CornerRadius = UDim.new(0, 10)
+closeUICorner.Parent = closeButton
+
+closeButton.MouseEnter:Connect(function()
+    closeButton.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+end)
+closeButton.MouseLeave:Connect(function()
+    closeButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+end)
+
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 30)
+header.Position = UDim2.new(0, 0, 0, 0)
+header.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+header.BackgroundTransparency = 0.2
+header.BorderSizePixel = 0
+header.Parent = mainFrame
+header.ZIndex = 50
+
+local headerUICorner = Instance.new("UICorner")
+headerUICorner.CornerRadius = UDim.new(0, 20)
+headerUICorner.Parent = header
+
+-- Перемещение GUI
+local dragging = false
+local dragInput, dragStart, startPos
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- Insert скрывает/показывает GUI
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.Insert then
+		screenGui.Enabled = not screenGui.Enabled
+	end
+end)
+
+
+
+
+
+
+
+local superJumpCheckbox = Instance.new("TextButton")
+superJumpCheckbox.Name = "SuperJumpCheckbox"
+superJumpCheckbox.Parent = mainFrame
+superJumpCheckbox.Size = UDim2.new(0, 20, 0, 20)
+superJumpCheckbox.Position = UDim2.new(0, 20, 0, 50)
+superJumpCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+superJumpCheckbox.Text = ""
+superJumpCheckbox.BorderSizePixel = 0
+superJumpCheckbox.AutoButtonColor = false
+
+local superJumpCorner = Instance.new("UICorner")
+superJumpCorner.CornerRadius = UDim.new(0, 5)
+superJumpCorner.Parent = superJumpCheckbox
+
+local jumpChecked = false
+
+local jumpLabel = Instance.new("TextLabel")
+jumpLabel.Parent = mainFrame
+jumpLabel.Text = "Super jump"
+jumpLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpLabel.Font = Enum.Font.Gotham
+jumpLabel.TextSize = 16
+jumpLabel.BackgroundTransparency = 1
+jumpLabel.Position = UDim2.new(0, 50, 0, 48)
+jumpLabel.Size = UDim2.new(0, 120, 0, 24)
+jumpLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local jumpBox = Instance.new("TextBox")
+jumpBox.Name = "JumpBox"
+jumpBox.Parent = mainFrame
+jumpBox.Size = UDim2.new(0, 80, 0, 24)
+jumpBox.Position = UDim2.new(0, 180, 0, 48)
+jumpBox.PlaceholderText = "высота"
+jumpBox.Text = "100"
+jumpBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+jumpBox.BorderSizePixel = 0
+jumpBox.Font = Enum.Font.Gotham
+jumpBox.TextSize = 14
+
+local jumpCorner = Instance.new("UICorner")
+jumpCorner.CornerRadius = UDim.new(0, 6)
+jumpCorner.Parent = jumpBox
+
+local function applySuperJump()
+	while jumpChecked and task.wait() do
+		local character = LocalPlayer.Character
+		if not character then continue end
+		local hrp = character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+		if hrp and humanoid and humanoid.Jump then
+			local jumpPower = tonumber(jumpBox.Text) or 100
+			hrp.Velocity = Vector3.new(hrp.Velocity.X, jumpPower, hrp.Velocity.Z)
+		end
+	end
+end
+
+superJumpCheckbox.MouseButton1Click:Connect(function()
+	jumpChecked = not jumpChecked
+	superJumpCheckbox.BackgroundColor3 = jumpChecked and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+	if jumpChecked then
+		task.spawn(applySuperJump)
+	end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+	if jumpChecked then
+		task.wait(1)
+		task.spawn(applySuperJump)
+	end
+end)
+local antiSpeedCheckbox = Instance.new("TextButton")
+antiSpeedCheckbox.Name = "AntiSpeedCheckbox"
+antiSpeedCheckbox.Parent = mainFrame
+antiSpeedCheckbox.Size = UDim2.new(0, 20, 0, 20)
+antiSpeedCheckbox.Position = UDim2.new(0, 20, 0, 80)
+antiSpeedCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+antiSpeedCheckbox.Text = ""
+antiSpeedCheckbox.BorderSizePixel = 0
+antiSpeedCheckbox.AutoButtonColor = false
+
+local antiSpeedCorner = Instance.new("UICorner")
+antiSpeedCorner.CornerRadius = UDim.new(0, 5)
+antiSpeedCorner.Parent = antiSpeedCheckbox
+
+local antiSpeedChecked = false
+
+local antiSpeedLabel = Instance.new("TextLabel")
+antiSpeedLabel.Parent = mainFrame
+antiSpeedLabel.Text = "AntiSpeed Bypass"
+antiSpeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+antiSpeedLabel.Font = Enum.Font.Gotham
+antiSpeedLabel.TextSize = 16
+antiSpeedLabel.BackgroundTransparency = 1
+antiSpeedLabel.Position = UDim2.new(0, 50, 0, 78)
+antiSpeedLabel.Size = UDim2.new(0, 150, 0, 24)
+antiSpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- AntiSpeed Bypass система
+local antiSpeedEnabled = false
+local antiSpeedLoop
+local clonedCollision
+
+local function enableAntiSpeedBypass()
+    pcall(function()
+        local Character = LocalPlayer.Character
+        if not Character then return end
+        
+        local CollisionPart = Character:WaitForChild("CollisionPart")
+        
+        clonedCollision = CollisionPart:Clone()
+        clonedCollision.Name = "_CollisionClone"
+        clonedCollision.Massless = true
+        clonedCollision.Parent = Character
+        clonedCollision.CanCollide = false
+        clonedCollision.CanQuery = false
+        clonedCollision.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.7, 0, 1, 1)
+        
+        antiSpeedLoop = task.spawn(function()
+            while antiSpeedEnabled do
+                task.wait(0.23)
+                if clonedCollision then
+                    clonedCollision.Massless = false
+                    task.wait(0.23)
+                    local root = Character:FindFirstChild("HumanoidRootPart")
+                    if root and root.Anchored then
+                        clonedCollision.Massless = true
+                        task.wait(1)
+                    end
+                    clonedCollision.Massless = true
+                end
+            end
+        end)
+    end)
+end
+
+antiSpeedCheckbox.MouseButton1Click:Connect(function()
+    antiSpeedChecked = not antiSpeedChecked
+    antiSpeedCheckbox.BackgroundColor3 = antiSpeedChecked and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if antiSpeedChecked then
+        antiSpeedEnabled = true
+        task.spawn(enableAntiSpeedBypass)
+    else
+        antiSpeedEnabled = false
+        if antiSpeedLoop then
+            task.cancel(antiSpeedLoop)
+            antiSpeedLoop = nil
+        end
+        if clonedCollision then
+            clonedCollision:Destroy()
+            clonedCollision = nil
+        end
+    end
+end)
+
+-- Speed система (только после включения байпаса)
+local speedCheckbox = Instance.new("TextButton")
+speedCheckbox.Name = "SpeedCheckbox"
+speedCheckbox.Parent = mainFrame
+speedCheckbox.Size = UDim2.new(0, 20, 0, 20)
+speedCheckbox.Position = UDim2.new(0, 20, 0, 110)
+speedCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+speedCheckbox.Text = ""
+speedCheckbox.BorderSizePixel = 0
+speedCheckbox.AutoButtonColor = false
+
+local speedCorner = Instance.new("UICorner")
+speedCorner.CornerRadius = UDim.new(0, 5)
+speedCorner.Parent = speedCheckbox
+
+local speedChecked = false
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Parent = mainFrame
+speedLabel.Text = "Speed"
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.Font = Enum.Font.Gotham
+speedLabel.TextSize = 16
+speedLabel.BackgroundTransparency = 1
+speedLabel.Position = UDim2.new(0, 50, 0, 108)
+speedLabel.Size = UDim2.new(0, 120, 0, 24)
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local speedBox = Instance.new("TextBox")
+speedBox.Name = "SpeedBox"
+speedBox.Parent = mainFrame
+speedBox.Size = UDim2.new(0, 80, 0, 24)
+speedBox.Position = UDim2.new(0, 180, 0, 108)
+speedBox.PlaceholderText = "скорость"
+speedBox.Text = "25"
+speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+speedBox.BorderSizePixel = 0
+speedBox.Font = Enum.Font.Gotham
+speedBox.TextSize = 14
+
+local speedTextCorner = Instance.new("UICorner")
+speedTextCorner.CornerRadius = UDim.new(0, 6)
+speedTextCorner.Parent = speedBox
+
+local speedEnabled = false
+local originalWalkSpeed = 16
+local speedValue = 25
+local speedLoop
+
+local function applySpeed()
+    if not antiSpeedEnabled then
+        return
+    end
+    
+    pcall(function()
+        local Character = LocalPlayer.Character
+        if Character then
+            local Humanoid = Character:FindFirstChild("Humanoid")
+            if Humanoid then
+                originalWalkSpeed = Humanoid.WalkSpeed
+            end
+        end
+    end)
+    
+    speedLoop = task.spawn(function()
+        while speedEnabled and antiSpeedEnabled do
+            task.wait(0.1)
+            pcall(function()
+                local Character = LocalPlayer.Character
+                if Character then
+                    local Humanoid = Character:FindFirstChild("Humanoid")
+                    if Humanoid then
+                        Humanoid.WalkSpeed = speedValue
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+speedCheckbox.MouseButton1Click:Connect(function()
+    if not antiSpeedEnabled then
+        return
+    end
+    
+    speedChecked = not speedChecked
+    speedCheckbox.BackgroundColor3 = speedChecked and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if speedChecked then
+        speedEnabled = true
+        task.spawn(applySpeed)
+    else
+        speedEnabled = false
+        if speedLoop then
+            task.cancel(speedLoop)
+            speedLoop = nil
+        end
+        
+        pcall(function()
+            local Character = LocalPlayer.Character
+            if Character then
+                local Humanoid = Character:FindFirstChild("Humanoid")
+                if Humanoid then
+                    Humanoid.WalkSpeed = originalWalkSpeed
+                end
+            end
+        end)
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    if antiSpeedChecked then
+        task.wait(1)
+        antiSpeedEnabled = true
+        task.spawn(enableAntiSpeedBypass)
+    end
+    
+    if speedChecked and antiSpeedEnabled then
+        task.wait(1)
+        speedEnabled = true
+        task.spawn(applySpeed)
+    end
+end)
+
+speedBox.FocusLost:Connect(function()
+    local newValue = tonumber(speedBox.Text)
+    if newValue and newValue >= 2 and newValue <= 250 then
+        speedValue = newValue
+    else
+        speedBox.Text = tostring(speedValue)
+    end
+end)
+-- Добавляем необходимые сервисы
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+-- Fly система (располагаем правее SuperJump)
+local flyCheckbox = Instance.new("TextButton")
+flyCheckbox.Name = "FlyCheckbox"
+flyCheckbox.Parent = mainFrame
+flyCheckbox.Size = UDim2.new(0, 20, 0, 20)
+flyCheckbox.Position = UDim2.new(0, 280, 0, 50) -- Правее SuperJump
+flyCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+flyCheckbox.Text = ""
+flyCheckbox.BorderSizePixel = 0
+flyCheckbox.AutoButtonColor = false
+
+local flyCorner = Instance.new("UICorner")
+flyCorner.CornerRadius = UDim.new(0, 5)
+flyCorner.Parent = flyCheckbox
+
+local flyChecked = false
+
+local flyLabel = Instance.new("TextLabel")
+flyLabel.Parent = mainFrame
+flyLabel.Text = "Fly"
+flyLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyLabel.Font = Enum.Font.Gotham
+flyLabel.TextSize = 16
+flyLabel.BackgroundTransparency = 1
+flyLabel.Position = UDim2.new(0, 310, 0, 48) -- Правее SuperJump
+flyLabel.Size = UDim2.new(0, 120, 0, 24)
+flyLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local flyBox = Instance.new("TextBox")
+flyBox.Name = "FlyBox"
+flyBox.Parent = mainFrame
+flyBox.Size = UDim2.new(0, 80, 0, 24)
+flyBox.Position = UDim2.new(0, 350, 0, 48) -- Правее SuperJump
+flyBox.PlaceholderText = "скорость"
+flyBox.Text = "150"
+flyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+flyBox.BorderSizePixel = 0
+flyBox.Font = Enum.Font.Gotham
+flyBox.TextSize = 14
+
+local flyBoxCorner = Instance.new("UICorner")
+flyBoxCorner.CornerRadius = UDim.new(0, 6)
+flyBoxCorner.Parent = flyBox
+
+-- Переменные для полета
+local flying = false
+local bv, bg
+
+-- Функция включения полета
+local function startFly()
+    if flying then return end
+    
+    local character = player.Character
+    if not character then return end
+    
+    local root = character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not root or not humanoid then return end
+    
+    flying = true
+
+    -- Создаем BodyVelocity и BodyGyro
+    bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(9e4, 9e4, 9e4)
+    bv.Velocity = Vector3.zero
+    bv.P = 9e4
+    bv.Parent = root
+
+    bg = Instance.new("BodyGyro")
+    bg.MaxTorque = Vector3.new(9e4, 9e4, 9e4)
+    bg.P = 9e4
+    bg.CFrame = root.CFrame
+    bg.Parent = root
+
+    -- Отключаем столкновения
+    RunService.Stepped:Connect(function()
+        if flying and character then
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end)
+end
+
+-- Функция выключения полета
+local function stopFly()
+    flying = false
+    if bv then bv:Destroy() bv = nil end
+    if bg then bg:Destroy() bg = nil end
+end
+
+-- Основной цикл управления полетом
+RunService.Heartbeat:Connect(function()
+    if not flying or not bv or not bg then return end
+    
+    local character = player.Character
+    if not character then return end
+    
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local move = Vector3.new()
+    if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += Vector3.new(0, 0, -1) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.S) then move += Vector3.new(0, 0, 1) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.A) then move += Vector3.new(-1, 0, 0) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += Vector3.new(1, 0, 0) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0, 1, 0) end
+    if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then move += Vector3.new(0, -1, 0) end
+
+    local cam = workspace.CurrentCamera
+    if move.Magnitude > 0 then
+        local flySpeed = tonumber(flyBox.Text) or 150
+        move = cam.CFrame:VectorToWorldSpace(move.Unit) * flySpeed
+    else
+        move = Vector3.zero
+    end
+
+    bv.Velocity = move
+    bg.CFrame = cam.CFrame
+end)
+
+-- Переключение чекбокса
+flyCheckbox.MouseButton1Click:Connect(function()
+    flyChecked = not flyChecked
+    flyCheckbox.BackgroundColor3 = flyChecked and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if flyChecked then
+        startFly()
+    else
+        stopFly()
+    end
+end)
+
+-- Автоматическое выключение при смерти/респавне
+player.CharacterAdded:Connect(function()
+    if flyChecked then
+        task.wait(1)
+        startFly()
+    end
+end)
+
+player.CharacterRemoving:Connect(function()
+    flying = false
+    if bv then bv:Destroy() bv = nil end
+    if bg then bg:Destroy() bg = nil end
+end)
+-- Перегородка между SuperJump и Fly (до конца Speed)
+local jumpFlyDivider = Instance.new("Frame")
+jumpFlyDivider.Name = "JumpFlyDivider"
+jumpFlyDivider.Parent = mainFrame
+jumpFlyDivider.Size = UDim2.new(0, 2, 0, 100) -- Увеличили высоту до 100
+jumpFlyDivider.Position = UDim2.new(0, 260, 0, 40)
+jumpFlyDivider.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+jumpFlyDivider.BorderSizePixel = 0
+jumpFlyDivider.ZIndex = 20
+
+-- Радужная анимация для перегородки
+task.spawn(function()
+    local hue = 0
+    while jumpFlyDivider.Parent do
+        hue = (hue + 1.5) % 360
+        jumpFlyDivider.BackgroundColor3 = Color3.fromHSV(hue / 360, 1, 1)
+        task.wait(0.03)
+    end
+end)
+-- NoClip система (располагаем правее AntiSpeed Bypass)
+local noclipCheckbox = Instance.new("TextButton")
+noclipCheckbox.Name = "NoclipCheckbox"
+noclipCheckbox.Parent = mainFrame
+noclipCheckbox.Size = UDim2.new(0, 20, 0, 20)
+noclipCheckbox.Position = UDim2.new(0, 280, 0, 80) -- Правее AntiSpeed Bypass
+noclipCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+noclipCheckbox.Text = ""
+noclipCheckbox.BorderSizePixel = 0
+noclipCheckbox.AutoButtonColor = false
+
+local noclipCorner = Instance.new("UICorner")
+noclipCorner.CornerRadius = UDim.new(0, 5)
+noclipCorner.Parent = noclipCheckbox
+
+local noclipChecked = false
+
+local noclipLabel = Instance.new("TextLabel")
+noclipLabel.Parent = mainFrame
+noclipLabel.Text = "Noclip"
+noclipLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+noclipLabel.Font = Enum.Font.Gotham
+noclipLabel.TextSize = 16
+noclipLabel.BackgroundTransparency = 1
+noclipLabel.Position = UDim2.new(0, 310, 0, 78) -- Правее AntiSpeed Bypass
+noclipLabel.Size = UDim2.new(0, 120, 0, 24)
+noclipLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Undetectable Noclip система
+local noclipEnabled = false
+local noclipConnection
+
+local function enableNoclip()
+    noclipEnabled = true
+    
+    noclipConnection = RunService.Stepped:Connect(function()
+        if not noclipEnabled then return end
+        
+        local character = LocalPlayer.Character
+        if not character then return end
+        
+        -- Отключаем коллизии для всех частей персонажа
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+local function disableNoclip()
+    noclipEnabled = false
+    
+    if noclipConnection then
+        noclipConnection:Disconnect()
+        noclipConnection = nil
+    end
+    
+    -- Восстанавливаем коллизии
+    local character = LocalPlayer.Character
+    if character then
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = true
+            end
+        end
+    end
+end
+
+noclipCheckbox.MouseButton1Click:Connect(function()
+    noclipChecked = not noclipChecked
+    noclipCheckbox.BackgroundColor3 = noclipChecked and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if noclipChecked then
+        enableNoclip()
+    else
+        disableNoclip()
+    end
+end)
+
+-- Автоматическое управление при респавне
+LocalPlayer.CharacterAdded:Connect(function(character)
+    if noclipChecked then
+        task.wait(1) -- Ждем полной загрузки персонажа
+        enableNoclip()
+    end
+end)
+
+LocalPlayer.CharacterRemoving:Connect(function()
+    if noclipConnection then
+        noclipConnection:Disconnect()
+        noclipConnection = nil
+    end
+end)
+
+
+
+
+
+
+-- ЧЕКБОКС для включения ESP книг (только комната 50)
+local bookEspCheckbox = Instance.new("TextButton")
+bookEspCheckbox.Name = "BookESPCheckbox"
+bookEspCheckbox.Parent = mainFrame
+bookEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+bookEspCheckbox.Position = UDim2.new(0, 320, 0, 270)
+bookEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+bookEspCheckbox.Text = ""
+bookEspCheckbox.BorderSizePixel = 0
+bookEspCheckbox.AutoButtonColor = false
+
+local bookEspCorner = Instance.new("UICorner")
+bookEspCorner.CornerRadius = UDim.new(0, 5)
+bookEspCorner.Parent = bookEspCheckbox
+
+local bookEspLabel = Instance.new("TextLabel")
+bookEspLabel.Parent = mainFrame
+bookEspLabel.Text = "Books ESP"
+bookEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+bookEspLabel.Font = Enum.Font.Gotham
+bookEspLabel.TextSize = 16
+bookEspLabel.BackgroundTransparency = 1
+bookEspLabel.Position = UDim2.new(0, 350, 0, 268)
+bookEspLabel.Size = UDim2.new(0, 120, 0, 24)
+bookEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local bookEspEnabled = false
+local bookEspParts = {}
+
+-- Простая функция создания ESP для книги
+local function createBookESP(book)
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "BookESP"
+    highlight.FillColor = Color3.fromRGB(255, 105, 180)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(255, 150, 200)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = book
+    highlight.Parent = book
+    highlight.Enabled = true
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "BookLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = book
+    billboard.Parent = book
+    billboard.Enabled = true
+    
+    local bookText = Instance.new("TextLabel")
+    bookText.Name = "BookText"
+    bookText.Size = UDim2.new(1, 0, 1, 0)
+    bookText.BackgroundTransparency = 1
+    bookText.Text = "BOOK"
+    bookText.TextColor3 = Color3.fromRGB(255, 105, 180)
+    bookText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    bookText.TextStrokeTransparency = 0
+    bookText.Font = Enum.Font.GothamBold
+    bookText.TextSize = 16
+    bookText.Parent = billboard
+    
+    table.insert(bookEspParts, {
+        Book = book,
+        Highlight = highlight,
+        Billboard = billboard
+    })
+end
+
+-- Простой поиск книг в комнате 50
+local function scanBooksInRoom50()
+    local room50 = workspace.CurrentRooms:FindFirstChild("50")
+    if not room50 then 
+        print("Комната 50 не найдена")
+        return 
+    end
+    
+    print("Начинаем поиск книг в комнате 50...")
+    
+    -- Ищем все LiveHintBook в комнате
+    local books = {}
+    local function findAllBooks(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "LiveHintBook" then
+                table.insert(books, child)
+            end
+            findAllBooks(child)
+        end
+    end
+    
+    findAllBooks(room50)
+    print("Найдено книг: " .. #books)
+    
+    -- Создаем ESP для каждой найденной книги
+    for _, book in pairs(books) do
+        createBookESP(book)
+    end
+end
+
+-- Очистка ESP
+local function clearBookESP()
+    for _, esp in ipairs(bookEspParts) do
+        esp.Highlight:Destroy()
+        esp.Billboard:Destroy()
+    end
+    bookEspParts = {}
+    print("ESP книг очищен")
+end
+
+bookEspCheckbox.MouseButton1Click:Connect(function()
+    bookEspEnabled = not bookEspEnabled
+    bookEspCheckbox.BackgroundColor3 = bookEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if bookEspEnabled then
+        print("Books ESP включен")
+        clearBookESP() -- Очищаем перед новым сканированием
+        task.wait(0.5)
+        scanBooksInRoom50()
+    else
+        print("Books ESP выключен")
+        clearBookESP()
+    end
+end)
+local breakerPoleEspEnabled = false
+local breakerPoleEspCheckbox = Instance.new("TextButton")
+breakerPoleEspCheckbox.Name = "BreakerPoleESPCheckbox"
+breakerPoleEspCheckbox.Parent = mainFrame
+breakerPoleEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+breakerPoleEspCheckbox.Position = UDim2.new(0, 20, 0, 300)
+breakerPoleEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+breakerPoleEspCheckbox.Text = ""
+breakerPoleEspCheckbox.BorderSizePixel = 0
+breakerPoleEspCheckbox.AutoButtonColor = false
+
+local breakerPoleEspCorner = Instance.new("UICorner")
+breakerPoleEspCorner.CornerRadius = UDim.new(0, 5)
+breakerPoleEspCorner.Parent = breakerPoleEspCheckbox
+
+local breakerPoleEspLabel = Instance.new("TextLabel")
+breakerPoleEspLabel.Parent = mainFrame
+breakerPoleEspLabel.Text = "Breaker Pole ESP"
+breakerPoleEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+breakerPoleEspLabel.Font = Enum.Font.Gotham
+breakerPoleEspLabel.TextSize = 16
+breakerPoleEspLabel.BackgroundTransparency = 1
+breakerPoleEspLabel.Position = UDim2.new(0, 50, 0, 298)
+breakerPoleEspLabel.Size = UDim2.new(0, 120, 0, 24)
+breakerPoleEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local breakerPoleEspParts = {}
+
+-- Функция создания ESP для Breaker Pole (только обводка)
+local function createBreakerPoleESP(breakerPole)
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "BreakerPoleESP"
+    highlight.FillColor = Color3.fromRGB(148, 0, 211) -- Фиолетовый цвет
+    highlight.FillTransparency = 1.0 -- Полная прозрачность заливки
+    highlight.OutlineColor = Color3.fromRGB(148, 0, 211) -- Фиолетовая обводка
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = breakerPole
+    highlight.Parent = breakerPole
+    highlight.Enabled = true
+    
+    table.insert(breakerPoleEspParts, {
+        BreakerPole = breakerPole,
+        Highlight = highlight
+    })
+end
+
+-- Поиск Breaker Pole в комнате 100
+local function scanBreakerPolesInRoom100()
+    local room100 = workspace.CurrentRooms:FindFirstChild("100")
+    if not room100 then 
+        print("Комната 100 не найдена")
+        return 
+    end
+    
+    print("Начинаем поиск Breaker Pole в комнате 100...")
+    
+    -- Ищем все LiveBreakerPolePickup в комнате
+    local breakerPoles = {}
+    local function findAllBreakerPoles(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "LiveBreakerPolePickup" then
+                table.insert(breakerPoles, child)
+            end
+            findAllBreakerPoles(child)
+        end
+    end
+    
+    findAllBreakerPoles(room100)
+    print("Найдено Breaker Pole: " .. #breakerPoles)
+    
+    -- Создаем ESP для каждого найденного Breaker Pole
+    for _, breakerPole in pairs(breakerPoles) do
+        createBreakerPoleESP(breakerPole)
+    end
+end
+
+-- Очистка ESP
+local function clearBreakerPoleESP()
+    for _, esp in ipairs(breakerPoleEspParts) do
+        esp.Highlight:Destroy()
+    end
+    breakerPoleEspParts = {}
+    print("ESP Breaker Pole очищен")
+end
+
+breakerPoleEspCheckbox.MouseButton1Click:Connect(function()
+    breakerPoleEspEnabled = not breakerPoleEspEnabled
+    breakerPoleEspCheckbox.BackgroundColor3 = breakerPoleEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if breakerPoleEspEnabled then
+        print("Breaker Pole ESP включен")
+        clearBreakerPoleESP() -- Очищаем перед новым сканированием
+        task.wait(0.5)
+        scanBreakerPolesInRoom100()
+    else
+        print("Breaker Pole ESP выключен")
+        clearBreakerPoleESP()
+    end
+end)
+
+-- Очищаем ESP при удалении Breaker Pole
+workspace.DescendantRemoving:Connect(function(descendant)
+    if breakerPoleEspEnabled and descendant.Name == "LiveBreakerPolePickup" then
+        for i, esp in ipairs(breakerPoleEspParts) do
+            if esp.BreakerPole == descendant then
+                esp.Highlight:Destroy()
+                table.remove(breakerPoleEspParts, i)
+                break
+            end
+        end
+    end
+end)
+
+local doorEspEnabled = false
+local doorEspCheckbox = Instance.new("TextButton")
+doorEspCheckbox.Name = "DoorESPCheckbox"
+doorEspCheckbox.Parent = mainFrame
+doorEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+doorEspCheckbox.Position = UDim2.new(0, 20, 0, 150)
+doorEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+doorEspCheckbox.Text = ""
+doorEspCheckbox.BorderSizePixel = 0
+doorEspCheckbox.AutoButtonColor = false
+
+local doorEspCorner = Instance.new("UICorner")
+doorEspCorner.CornerRadius = UDim.new(0, 5)
+doorEspCorner.Parent = doorEspCheckbox
+
+local doorEspLabel = Instance.new("TextLabel")
+doorEspLabel.Parent = mainFrame
+doorEspLabel.Text = "Doors ESP"
+doorEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+doorEspLabel.Font = Enum.Font.Gotham
+doorEspLabel.TextSize = 16
+doorEspLabel.BackgroundTransparency = 1
+doorEspLabel.Position = UDim2.new(0, 50, 0, 148)
+doorEspLabel.Size = UDim2.new(0, 120, 0, 24)
+doorEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local doorEspParts = {}
+local currentRoom = 0
+local scanCooldown = false
+
+-- Определяем текущую комнату игрока
+local function getCurrentPlayerRoom()
+    local character = LocalPlayer.Character
+    if not character then return 0 end
+    
+    local hrp = character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return 0 end
+    
+    local playerPos = hrp.Position
+    
+    -- Ищем ближайшую комнату
+    local closestRoom = 0
+    local closestDist = math.huge
+    
+    for _, room in pairs(workspace.CurrentRooms:GetChildren()) do
+        if tonumber(room.Name) then
+            local roomNumber = tonumber(room.Name)
+            local door = room:FindFirstChild("Door")
+            if door then
+                local doorPart = door:FindFirstChild("Door")
+                if doorPart then
+                    local dist = (playerPos - doorPart.Position).Magnitude
+                    if dist < closestDist then
+                        closestDist = dist
+                        closestRoom = roomNumber
+                    end
+                end
+            end
+        end
+    end
+    
+    return closestRoom
+end
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowDoor(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP
+local function createDoorESP(door, roomNumber)
+    if not shouldShowDoor(roomNumber) then return end
+    
+    local actualDoor = door:FindFirstChild("Door")
+    if not actualDoor then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(doorEspParts) do
+        if esp.Door == door then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "DoorESP"
+    highlight.FillColor = Color3.fromRGB(180, 120, 70)
+    highlight.FillTransparency = 0.85
+    highlight.OutlineColor = Color3.fromRGB(255, 200, 100)
+    highlight.OutlineTransparency = 0.1
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = actualDoor
+    highlight.Parent = actualDoor
+    highlight.Enabled = doorEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "DoorLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 4, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = actualDoor
+    billboard.Parent = actualDoor
+    billboard.Enabled = doorEspEnabled
+    
+    local doorNumber = roomNumber + 1
+    local doorText = Instance.new("TextLabel")
+    doorText.Name = "DoorText"
+    doorText.Size = UDim2.new(1, 0, 1, 0)
+    doorText.BackgroundTransparency = 1
+    doorText.Text = "Door " .. doorNumber
+    doorText.TextColor3 = Color3.fromRGB(255, 220, 150)
+    doorText.TextStrokeColor3 = Color3.fromRGB(100, 60, 20)
+    doorText.TextStrokeTransparency = 0
+    doorText.Font = Enum.Font.GothamBold
+    doorText.TextSize = 18
+    doorText.Parent = billboard
+    
+    table.insert(doorEspParts, {
+        Door = door,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanDoors()
+    if scanCooldown then return end
+    scanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #doorEspParts, 1, -1 do
+        local esp = doorEspParts[i]
+        if not shouldShowDoor(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(doorEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            local door = room:FindFirstChild("Door")
+            if door then
+                createDoorESP(door, i)
+            end
+        end
+    end
+    
+    task.wait(1) -- Задержка между сканированиями
+    scanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateDoorESP()
+    for _, esp in ipairs(doorEspParts) do
+        local shouldShow = shouldShowDoor(esp.Room)
+        esp.Highlight.Enabled = doorEspEnabled and shouldShow
+        esp.Billboard.Enabled = doorEspEnabled and shouldShow
+    end
+end
+
+doorEspCheckbox.MouseButton1Click:Connect(function()
+    doorEspEnabled = not doorEspEnabled
+    doorEspCheckbox.BackgroundColor3 = doorEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if doorEspEnabled then
+        task.wait(0.5)
+        scanDoors()
+    else
+        -- Выключаем все ESP
+        for _, esp in ipairs(doorEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока для обновления комнаты
+local lastPlayerPos = Vector3.new(0, 0, 0)
+task.spawn(function()
+    while true do
+        task.wait(2) -- Проверяем позицию каждые 2 секунды
+        
+        local character = LocalPlayer.Character
+        if character and doorEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                -- Если игрок сдвинулся больше чем на 10 studs, обновляем ESP
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanDoors()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты (только если они в нашем диапазоне)
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if doorEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowDoor(roomNum) then
+            task.wait(1)
+            local door = child:FindFirstChild("Door")
+            if door then
+                createDoorESP(door, roomNum)
+            end
+        end
+    end
+end)
+local keyEspEnabled = false
+local keyEspCheckbox = Instance.new("TextButton")
+keyEspCheckbox.Name = "KeyESPCheckbox"
+keyEspCheckbox.Parent = mainFrame
+keyEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+keyEspCheckbox.Position = UDim2.new(0, 170, 0, 150)
+keyEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+keyEspCheckbox.Text = ""
+keyEspCheckbox.BorderSizePixel = 0
+keyEspCheckbox.AutoButtonColor = false
+
+local keyEspCorner = Instance.new("UICorner")
+keyEspCorner.CornerRadius = UDim.new(0, 5)
+keyEspCorner.Parent = keyEspCheckbox
+
+local keyEspLabel = Instance.new("TextLabel")
+keyEspLabel.Parent = mainFrame
+keyEspLabel.Text = "Key ESP"
+keyEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyEspLabel.Font = Enum.Font.Gotham
+keyEspLabel.TextSize = 16
+keyEspLabel.BackgroundTransparency = 1
+keyEspLabel.Position = UDim2.new(0, 200, 0, 148)
+keyEspLabel.Size = UDim2.new(0, 120, 0, 24)
+keyEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local keyEspParts = {}
+local currentRoom = 0
+local keyScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowKey(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для ключа
+local function createKeyESP(keyObtain, roomNumber)
+    if not shouldShowKey(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(keyEspParts) do
+        if esp.KeyObtain == keyObtain then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "KeyESP"
+    highlight.FillColor = Color3.fromRGB(12, 182, 237)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(8, 140, 180)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = keyObtain
+    highlight.Parent = keyObtain
+    highlight.Enabled = keyEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "KeyLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = keyObtain
+    billboard.Parent = keyObtain
+    billboard.Enabled = keyEspEnabled
+    
+    local keyText = Instance.new("TextLabel")
+    keyText.Name = "KeyText"
+    keyText.Size = UDim2.new(1, 0, 1, 0)
+    keyText.BackgroundTransparency = 1
+    keyText.Text = "KEY"
+    keyText.TextColor3 = Color3.fromRGB(12, 182, 237)
+    keyText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    keyText.TextStrokeTransparency = 0
+    keyText.Font = Enum.Font.GothamBold
+    keyText.TextSize = 16
+    keyText.Parent = billboard
+    
+    table.insert(keyEspParts, {
+        KeyObtain = keyObtain,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Рекурсивный поиск ключей в комнате
+local function findKeysInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "KeyObtain" then
+                createKeyESP(child, roomNumber)
+            end
+            -- Рекурсивно проверяем всех потомков
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanKeys()
+    if keyScanCooldown then return end
+    keyScanCooldown = true
+    
+    -- Обновляем текущую комнату (используем ту же функцию что и для дверей)
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #keyEspParts, 1, -1 do
+        local esp = keyEspParts[i]
+        if not shouldShowKey(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(keyEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findKeysInRoom(room, i)
+        end
+        task.wait(0.1) -- Задержка между комнатами
+    end
+    
+    task.wait(1) -- Общая задержка между сканированиями
+    keyScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateKeyESP()
+    for _, esp in ipairs(keyEspParts) do
+        local shouldShow = shouldShowKey(esp.Room)
+        esp.Highlight.Enabled = keyEspEnabled and shouldShow
+        esp.Billboard.Enabled = keyEspEnabled and shouldShow
+    end
+end
+
+keyEspCheckbox.MouseButton1Click:Connect(function()
+    keyEspEnabled = not keyEspEnabled
+    keyEspCheckbox.BackgroundColor3 = keyEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if keyEspEnabled then
+        task.wait(0.5)
+        scanKeys()
+    else
+        -- Выключаем все ESP
+        for _, esp in ipairs(keyEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока для обновления комнаты
+task.spawn(function()
+    while true do
+        task.wait(2) -- Проверяем позицию каждые 2 секунды
+        
+        local character = LocalPlayer.Character
+        if character and keyEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                -- Если игрок сдвинулся больше чем на 10 studs, обновляем ESP
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanKeys()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты (только если они в нашем диапазоне)
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if keyEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowKey(roomNum) then
+            task.wait(1)
+            findKeysInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Универсальный отслеживатель появления ключей
+workspace.DescendantAdded:Connect(function(descendant)
+    if keyEspEnabled and descendant.Name == "KeyObtain" then
+        -- Находим номер комнаты
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowKey(roomNumber) then
+            task.wait(0.5)
+            createKeyESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении ключа
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "KeyObtain" then
+        for i, esp in ipairs(keyEspParts) do
+            if esp.KeyObtain == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(keyEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local leverEspEnabled = false
+local leverEspCheckbox = Instance.new("TextButton")
+leverEspCheckbox.Name = "LeverESPCheckbox"
+leverEspCheckbox.Parent = mainFrame
+leverEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+leverEspCheckbox.Position = UDim2.new(0, 320, 0, 150)
+leverEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+leverEspCheckbox.Text = ""
+leverEspCheckbox.BorderSizePixel = 0
+leverEspCheckbox.AutoButtonColor = false
+
+local leverEspCorner = Instance.new("UICorner")
+leverEspCorner.CornerRadius = UDim.new(0, 5)
+leverEspCorner.Parent = leverEspCheckbox
+
+local leverEspLabel = Instance.new("TextLabel")
+leverEspLabel.Parent = mainFrame
+leverEspLabel.Text = "Lever ESP"
+leverEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+leverEspLabel.Font = Enum.Font.Gotham
+leverEspLabel.TextSize = 16
+leverEspLabel.BackgroundTransparency = 1
+leverEspLabel.Position = UDim2.new(0, 350, 0, 148)
+leverEspLabel.Size = UDim2.new(0, 120, 0, 24)
+leverEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local leverEspParts = {}
+local leverScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowLever(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для рычага
+local function createLeverESP(lever, roomNumber)
+    if not shouldShowLever(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(leverEspParts) do
+        if esp.Lever == lever then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "LeverESP"
+    highlight.FillColor = Color3.fromRGB(0, 255, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(0, 200, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = lever
+    highlight.Parent = lever
+    highlight.Enabled = leverEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "LeverLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = lever
+    billboard.Parent = lever
+    billboard.Enabled = leverEspEnabled
+    
+    local leverText = Instance.new("TextLabel")
+    leverText.Name = "LeverText"
+    leverText.Size = UDim2.new(1, 0, 1, 0)
+    leverText.BackgroundTransparency = 1
+    leverText.Text = "LEVER"
+    leverText.TextColor3 = Color3.fromRGB(0, 255, 0)
+    leverText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    leverText.TextStrokeTransparency = 0
+    leverText.Font = Enum.Font.GothamBold
+    leverText.TextSize = 16
+    leverText.Parent = billboard
+    
+    table.insert(leverEspParts, {
+        Lever = lever,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Поиск рычагов в комнате
+local function findLeversInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "LeverForGate" then
+                createLeverESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanLevers()
+    if leverScanCooldown then return end
+    leverScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #leverEspParts, 1, -1 do
+        local esp = leverEspParts[i]
+        if not shouldShowLever(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(leverEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findLeversInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    leverScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateLeverESP()
+    for _, esp in ipairs(leverEspParts) do
+        local shouldShow = shouldShowLever(esp.Room)
+        esp.Highlight.Enabled = leverEspEnabled and shouldShow
+        esp.Billboard.Enabled = leverEspEnabled and shouldShow
+    end
+end
+
+leverEspCheckbox.MouseButton1Click:Connect(function()
+    leverEspEnabled = not leverEspEnabled
+    leverEspCheckbox.BackgroundColor3 = leverEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if leverEspEnabled then
+        task.wait(0.5)
+        scanLevers()
+    else
+        for _, esp in ipairs(leverEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and leverEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanLevers()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if leverEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowLever(roomNum) then
+            task.wait(1)
+            findLeversInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление рычагов
+workspace.DescendantAdded:Connect(function(descendant)
+    if leverEspEnabled and descendant.Name == "LeverForGate" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowLever(roomNumber) then
+            task.wait(0.5)
+            createLeverESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении рычага
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "LeverForGate" then
+        for i, esp in ipairs(leverEspParts) do
+            if esp.Lever == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(leverEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local wardrobeEspEnabled = false
+local wardrobeEspCheckbox = Instance.new("TextButton")
+wardrobeEspCheckbox.Name = "WardrobeESPCheckbox"
+wardrobeEspCheckbox.Parent = mainFrame
+wardrobeEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+wardrobeEspCheckbox.Position = UDim2.new(0, 20, 0, 180)
+wardrobeEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+wardrobeEspCheckbox.Text = ""
+wardrobeEspCheckbox.BorderSizePixel = 0
+wardrobeEspCheckbox.AutoButtonColor = false
+
+local wardrobeEspCorner = Instance.new("UICorner")
+wardrobeEspCorner.CornerRadius = UDim.new(0, 5)
+wardrobeEspCorner.Parent = wardrobeEspCheckbox
+
+local wardrobeEspLabel = Instance.new("TextLabel")
+wardrobeEspLabel.Parent = mainFrame
+wardrobeEspLabel.Text = "Wardrobe ESP"
+wardrobeEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+wardrobeEspLabel.Font = Enum.Font.Gotham
+wardrobeEspLabel.TextSize = 16
+wardrobeEspLabel.BackgroundTransparency = 1
+wardrobeEspLabel.Position = UDim2.new(0, 50, 0, 178)
+wardrobeEspLabel.Size = UDim2.new(0, 120, 0, 24)
+wardrobeEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local wardrobeEspParts = {}
+local wardrobeScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowWardrobe(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для шкафа
+local function createWardrobeESP(wardrobe, roomNumber)
+    if not shouldShowWardrobe(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(wardrobeEspParts) do
+        if esp.Wardrobe == wardrobe then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "WardrobeESP"
+    highlight.FillColor = Color3.fromRGB(0, 100, 255)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(0, 70, 200)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = wardrobe
+    highlight.Parent = wardrobe
+    highlight.Enabled = wardrobeEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "WardrobeLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = wardrobe
+    billboard.Parent = wardrobe
+    billboard.Enabled = wardrobeEspEnabled
+    
+    local wardrobeText = Instance.new("TextLabel")
+    wardrobeText.Name = "WardrobeText"
+    wardrobeText.Size = UDim2.new(1, 0, 1, 0)
+    wardrobeText.BackgroundTransparency = 1
+    wardrobeText.Text = "WARDROBE"
+    wardrobeText.TextColor3 = Color3.fromRGB(0, 100, 255)
+    wardrobeText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    wardrobeText.TextStrokeTransparency = 0
+    wardrobeText.Font = Enum.Font.GothamBold
+    wardrobeText.TextSize = 16
+    wardrobeText.Parent = billboard
+    
+    table.insert(wardrobeEspParts, {
+        Wardrobe = wardrobe,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Поиск шкафов в комнате
+local function findWardrobesInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Wardrobe" then
+                createWardrobeESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanWardrobes()
+    if wardrobeScanCooldown then return end
+    wardrobeScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #wardrobeEspParts, 1, -1 do
+        local esp = wardrobeEspParts[i]
+        if not shouldShowWardrobe(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(wardrobeEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findWardrobesInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    wardrobeScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateWardrobeESP()
+    for _, esp in ipairs(wardrobeEspParts) do
+        local shouldShow = shouldShowWardrobe(esp.Room)
+        esp.Highlight.Enabled = wardrobeEspEnabled and shouldShow
+        esp.Billboard.Enabled = wardrobeEspEnabled and shouldShow
+    end
+end
+
+wardrobeEspCheckbox.MouseButton1Click:Connect(function()
+    wardrobeEspEnabled = not wardrobeEspEnabled
+    wardrobeEspCheckbox.BackgroundColor3 = wardrobeEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if wardrobeEspEnabled then
+        task.wait(0.5)
+        scanWardrobes()
+    else
+        for _, esp in ipairs(wardrobeEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and wardrobeEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanWardrobes()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if wardrobeEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowWardrobe(roomNum) then
+            task.wait(1)
+            findWardrobesInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление шкафов
+workspace.DescendantAdded:Connect(function(descendant)
+    if wardrobeEspEnabled and descendant.Name == "Wardrobe" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowWardrobe(roomNumber) then
+            task.wait(0.5)
+            createWardrobeESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении шкафа
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Wardrobe" then
+        for i, esp in ipairs(wardrobeEspParts) do
+            if esp.Wardrobe == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(wardrobeEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local bedEspEnabled = false
+local bedEspCheckbox = Instance.new("TextButton")
+bedEspCheckbox.Name = "BedESPCheckbox"
+bedEspCheckbox.Parent = mainFrame
+bedEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+bedEspCheckbox.Position = UDim2.new(0, 170, 0, 180)
+bedEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+bedEspCheckbox.Text = ""
+bedEspCheckbox.BorderSizePixel = 0
+bedEspCheckbox.AutoButtonColor = false
+
+local bedEspCorner = Instance.new("UICorner")
+bedEspCorner.CornerRadius = UDim.new(0, 5)
+bedEspCorner.Parent = bedEspCheckbox
+
+local bedEspLabel = Instance.new("TextLabel")
+bedEspLabel.Parent = mainFrame
+bedEspLabel.Text = "Bed ESP"
+bedEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+bedEspLabel.Font = Enum.Font.Gotham
+bedEspLabel.TextSize = 16
+bedEspLabel.BackgroundTransparency = 1
+bedEspLabel.Position = UDim2.new(0, 200, 0, 178)
+bedEspLabel.Size = UDim2.new(0, 120, 0, 24)
+bedEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local bedEspParts = {}
+local bedScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowBed(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для кровати
+local function createBedESP(bed, roomNumber)
+    if not shouldShowBed(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(bedEspParts) do
+        if esp.Bed == bed then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "BedESP"
+    highlight.FillColor = Color3.fromRGB(0, 255, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(0, 200, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = bed
+    highlight.Parent = bed
+    highlight.Enabled = bedEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "BedLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = bed
+    billboard.Parent = bed
+    billboard.Enabled = bedEspEnabled
+    
+    local bedText = Instance.new("TextLabel")
+    bedText.Name = "BedText"
+    bedText.Size = UDim2.new(1, 0, 1, 0)
+    bedText.BackgroundTransparency = 1
+    bedText.Text = "BED"
+    bedText.TextColor3 = Color3.fromRGB(0, 255, 0)
+    bedText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    bedText.TextStrokeTransparency = 0
+    bedText.Font = Enum.Font.GothamBold
+    bedText.TextSize = 16
+    bedText.Parent = billboard
+    
+    table.insert(bedEspParts, {
+        Bed = bed,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Поиск кроватей в комнате
+local function findBedsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Bed" then
+                createBedESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanBeds()
+    if bedScanCooldown then return end
+    bedScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #bedEspParts, 1, -1 do
+        local esp = bedEspParts[i]
+        if not shouldShowBed(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(bedEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findBedsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    bedScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateBedESP()
+    for _, esp in ipairs(bedEspParts) do
+        local shouldShow = shouldShowBed(esp.Room)
+        esp.Highlight.Enabled = bedEspEnabled and shouldShow
+        esp.Billboard.Enabled = bedEspEnabled and shouldShow
+    end
+end
+
+bedEspCheckbox.MouseButton1Click:Connect(function()
+    bedEspEnabled = not bedEspEnabled
+    bedEspCheckbox.BackgroundColor3 = bedEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if bedEspEnabled then
+        task.wait(0.5)
+        scanBeds()
+    else
+        for _, esp in ipairs(bedEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and bedEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanBeds()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if bedEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowBed(roomNum) then
+            task.wait(1)
+            findBedsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление кроватей
+workspace.DescendantAdded:Connect(function(descendant)
+    if bedEspEnabled and descendant.Name == "Bed" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowBed(roomNumber) then
+            task.wait(0.5)
+            createBedESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении кровати
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Bed" then
+        for i, esp in ipairs(bedEspParts) do
+            if esp.Bed == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(bedEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local chestEspEnabled = false
+local chestEspCheckbox = Instance.new("TextButton")
+chestEspCheckbox.Name = "ChestESPCheckbox"
+chestEspCheckbox.Parent = mainFrame
+chestEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+chestEspCheckbox.Position = UDim2.new(0, 320, 0, 180)
+chestEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+chestEspCheckbox.Text = ""
+chestEspCheckbox.BorderSizePixel = 0
+chestEspCheckbox.AutoButtonColor = false
+
+local chestEspCorner = Instance.new("UICorner")
+chestEspCorner.CornerRadius = UDim.new(0, 5)
+chestEspCorner.Parent = chestEspCheckbox
+
+local chestEspLabel = Instance.new("TextLabel")
+chestEspLabel.Parent = mainFrame
+chestEspLabel.Text = "Chest ESP"
+chestEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+chestEspLabel.Font = Enum.Font.Gotham
+chestEspLabel.TextSize = 16
+chestEspLabel.BackgroundTransparency = 1
+chestEspLabel.Position = UDim2.new(0, 350, 0, 178)
+chestEspLabel.Size = UDim2.new(0, 120, 0, 24)
+chestEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local chestEspParts = {}
+local chestScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowChest(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для сундука
+local function createChestESP(chest, roomNumber)
+    if not shouldShowChest(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(chestEspParts) do
+        if esp.Chest == chest then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ChestESP"
+    highlight.FillColor = Color3.fromRGB(255, 215, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(205, 165, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = chest
+    highlight.Parent = chest
+    highlight.Enabled = chestEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ChestLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = chest
+    billboard.Parent = chest
+    billboard.Enabled = chestEspEnabled
+    
+    local chestText = Instance.new("TextLabel")
+    chestText.Name = "ChestText"
+    chestText.Size = UDim2.new(1, 0, 1, 0)
+    chestText.BackgroundTransparency = 1
+    chestText.Text = "CHEST"
+    chestText.TextColor3 = Color3.fromRGB(255, 215, 0)
+    chestText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    chestText.TextStrokeTransparency = 0
+    chestText.Font = Enum.Font.GothamBold
+    chestText.TextSize = 16
+    chestText.Parent = billboard
+    
+    table.insert(chestEspParts, {
+        Chest = chest,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Поиск сундуков в комнате
+local function findChestsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "ChestBox" then
+                createChestESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanChests()
+    if chestScanCooldown then return end
+    chestScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #chestEspParts, 1, -1 do
+        local esp = chestEspParts[i]
+        if not shouldShowChest(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(chestEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findChestsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    chestScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateChestESP()
+    for _, esp in ipairs(chestEspParts) do
+        local shouldShow = shouldShowChest(esp.Room)
+        esp.Highlight.Enabled = chestEspEnabled and shouldShow
+        esp.Billboard.Enabled = chestEspEnabled and shouldShow
+    end
+end
+
+chestEspCheckbox.MouseButton1Click:Connect(function()
+    chestEspEnabled = not chestEspEnabled
+    chestEspCheckbox.BackgroundColor3 = chestEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if chestEspEnabled then
+        task.wait(0.5)
+        scanChests()
+    else
+        for _, esp in ipairs(chestEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and chestEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanChests()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if chestEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowChest(roomNum) then
+            task.wait(1)
+            findChestsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление сундуков
+workspace.DescendantAdded:Connect(function(descendant)
+    if chestEspEnabled and descendant.Name == "ChestBox" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowChest(roomNumber) then
+            task.wait(0.5)
+            createChestESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении сундука
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "ChestBox" then
+        for i, esp in ipairs(chestEspParts) do
+            if esp.Chest == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(chestEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local lockedChestEspEnabled = false
+local lockedChestEspCheckbox = Instance.new("TextButton")
+lockedChestEspCheckbox.Name = "LockedChestESPCheckbox"
+lockedChestEspCheckbox.Parent = mainFrame
+lockedChestEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+lockedChestEspCheckbox.Position = UDim2.new(0, 20, 0, 210)
+lockedChestEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+lockedChestEspCheckbox.Text = ""
+lockedChestEspCheckbox.BorderSizePixel = 0
+lockedChestEspCheckbox.AutoButtonColor = false
+
+local lockedChestEspCorner = Instance.new("UICorner")
+lockedChestEspCorner.CornerRadius = UDim.new(0, 5)
+lockedChestEspCorner.Parent = lockedChestEspCheckbox
+
+local lockedChestEspLabel = Instance.new("TextLabel")
+lockedChestEspLabel.Parent = mainFrame
+lockedChestEspLabel.Text = "Locked Chest ESP"
+lockedChestEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+lockedChestEspLabel.Font = Enum.Font.Gotham
+lockedChestEspLabel.TextSize = 16
+lockedChestEspLabel.BackgroundTransparency = 1
+lockedChestEspLabel.Position = UDim2.new(0, 50, 0, 208)
+lockedChestEspLabel.Size = UDim2.new(0, 120, 0, 24)
+lockedChestEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local lockedChestEspParts = {}
+local lockedChestScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowLockedChest(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для закрытого сундука
+local function createLockedChestESP(chest, roomNumber)
+    if not shouldShowLockedChest(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(lockedChestEspParts) do
+        if esp.Chest == chest then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "LockedChestESP"
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(200, 0, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = chest
+    highlight.Parent = chest
+    highlight.Enabled = lockedChestEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "LockedChestLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = chest
+    billboard.Parent = chest
+    billboard.Enabled = lockedChestEspEnabled
+    
+    local chestText = Instance.new("TextLabel")
+    chestText.Name = "LockedChestText"
+    chestText.Size = UDim2.new(1, 0, 1, 0)
+    chestText.BackgroundTransparency = 1
+    chestText.Text = "LOCKED CHEST"
+    chestText.TextColor3 = Color3.fromRGB(255, 0, 0)
+    chestText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    chestText.TextStrokeTransparency = 0
+    chestText.Font = Enum.Font.GothamBold
+    chestText.TextSize = 16
+    chestText.Parent = billboard
+    
+    table.insert(lockedChestEspParts, {
+        Chest = chest,
+        Highlight = highlight,
+        Billboard = billboard,
+        Room = roomNumber
+    })
+end
+
+-- Поиск закрытых сундуков в комнате
+local function findLockedChestsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "ChestBoxLocked" then
+                createLockedChestESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanLockedChests()
+    if lockedChestScanCooldown then return end
+    lockedChestScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #lockedChestEspParts, 1, -1 do
+        local esp = lockedChestEspParts[i]
+        if not shouldShowLockedChest(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(lockedChestEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findLockedChestsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    lockedChestScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateLockedChestESP()
+    for _, esp in ipairs(lockedChestEspParts) do
+        local shouldShow = shouldShowLockedChest(esp.Room)
+        esp.Highlight.Enabled = lockedChestEspEnabled and shouldShow
+        esp.Billboard.Enabled = lockedChestEspEnabled and shouldShow
+    end
+end
+
+lockedChestEspCheckbox.MouseButton1Click:Connect(function()
+    lockedChestEspEnabled = not lockedChestEspEnabled
+    lockedChestEspCheckbox.BackgroundColor3 = lockedChestEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if lockedChestEspEnabled then
+        task.wait(0.5)
+        scanLockedChests()
+    else
+        for _, esp in ipairs(lockedChestEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and lockedChestEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanLockedChests()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if lockedChestEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowLockedChest(roomNum) then
+            task.wait(1)
+            findLockedChestsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление закрытых сундуков
+workspace.DescendantAdded:Connect(function(descendant)
+    if lockedChestEspEnabled and descendant.Name == "ChestBoxLocked" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowLockedChest(roomNumber) then
+            task.wait(0.5)
+            createLockedChestESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении закрытого сундука
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "ChestBoxLocked" then
+        for i, esp in ipairs(lockedChestEspParts) do
+            if esp.Chest == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(lockedChestEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local lockpickEspEnabled = false
+local lockpickEspCheckbox = Instance.new("TextButton")
+lockpickEspCheckbox.Name = "LockpickESPCheckbox"
+lockpickEspCheckbox.Parent = mainFrame
+lockpickEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+lockpickEspCheckbox.Position = UDim2.new(0, 170, 0, 210)
+lockpickEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+lockpickEspCheckbox.Text = ""
+lockpickEspCheckbox.BorderSizePixel = 0
+lockpickEspCheckbox.AutoButtonColor = false
+
+local lockpickEspCorner = Instance.new("UICorner")
+lockpickEspCorner.CornerRadius = UDim.new(0, 5)
+lockpickEspCorner.Parent = lockpickEspCheckbox
+
+local lockpickEspLabel = Instance.new("TextLabel")
+lockpickEspLabel.Parent = mainFrame
+lockpickEspLabel.Text = "Lockpick ESP"
+lockpickEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+lockpickEspLabel.Font = Enum.Font.Gotham
+lockpickEspLabel.TextSize = 16
+lockpickEspLabel.BackgroundTransparency = 1
+lockpickEspLabel.Position = UDim2.new(0, 200, 0, 208)
+lockpickEspLabel.Size = UDim2.new(0, 120, 0, 24)
+lockpickEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local lockpickEspParts = {}
+local lockpickScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowLockpick(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для отмычки
+local function createLockpickESP(lockpick, roomNumber)
+    if not shouldShowLockpick(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(lockpickEspParts) do
+        if esp.Lockpick == lockpick then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "LockpickESP"
+    highlight.FillTransparency = 0.7
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = lockpick
+    highlight.Parent = lockpick
+    highlight.Enabled = lockpickEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "LockpickLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = lockpick
+    billboard.Parent = lockpick
+    billboard.Enabled = lockpickEspEnabled
+    
+    local lockpickText = Instance.new("TextLabel")
+    lockpickText.Name = "LockpickText"
+    lockpickText.Size = UDim2.new(1, 0, 1, 0)
+    lockpickText.BackgroundTransparency = 1
+    lockpickText.Text = "LOCKPICK"
+    lockpickText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    lockpickText.TextStrokeTransparency = 0
+    lockpickText.Font = Enum.Font.GothamBold
+    lockpickText.TextSize = 16
+    lockpickText.Parent = billboard
+    
+    -- Радужная анимация
+    local hue = 0
+    local rainbowLoop
+    if lockpickEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.FillColor = Color3.fromHSV(hue / 360, 1, 1)
+                highlight.OutlineColor = Color3.fromHSV((hue + 180) % 360 / 360, 1, 1)
+                lockpickText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(lockpickEspParts, {
+        Lockpick = lockpick,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск отмычек в комнате
+local function findLockpicksInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Lockpick" then
+                createLockpickESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanLockpicks()
+    if lockpickScanCooldown then return end
+    lockpickScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #lockpickEspParts, 1, -1 do
+        local esp = lockpickEspParts[i]
+        if not shouldShowLockpick(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(lockpickEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findLockpicksInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    lockpickScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateLockpickESP()
+    for _, esp in ipairs(lockpickEspParts) do
+        local shouldShow = shouldShowLockpick(esp.Room)
+        esp.Highlight.Enabled = lockpickEspEnabled and shouldShow
+        esp.Billboard.Enabled = lockpickEspEnabled and shouldShow
+    end
+end
+
+lockpickEspCheckbox.MouseButton1Click:Connect(function()
+    lockpickEspEnabled = not lockpickEspEnabled
+    lockpickEspCheckbox.BackgroundColor3 = lockpickEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if lockpickEspEnabled then
+        task.wait(0.5)
+        scanLockpicks()
+    else
+        for _, esp in ipairs(lockpickEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and lockpickEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanLockpicks()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if lockpickEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowLockpick(roomNum) then
+            task.wait(1)
+            findLockpicksInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление отмычек
+workspace.DescendantAdded:Connect(function(descendant)
+    if lockpickEspEnabled and descendant.Name == "Lockpick" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowLockpick(roomNumber) then
+            task.wait(0.5)
+            createLockpickESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении отмычки
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Lockpick" then
+        for i, esp in ipairs(lockpickEspParts) do
+            if esp.Lockpick == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(lockpickEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local vitaminsEspEnabled = false
+local vitaminsEspCheckbox = Instance.new("TextButton")
+vitaminsEspCheckbox.Name = "VitaminsESPCheckbox"
+vitaminsEspCheckbox.Parent = mainFrame
+vitaminsEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+vitaminsEspCheckbox.Position = UDim2.new(0, 320, 0, 210)
+vitaminsEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+vitaminsEspCheckbox.Text = ""
+vitaminsEspCheckbox.BorderSizePixel = 0
+vitaminsEspCheckbox.AutoButtonColor = false
+
+local vitaminsEspCorner = Instance.new("UICorner")
+vitaminsEspCorner.CornerRadius = UDim.new(0, 5)
+vitaminsEspCorner.Parent = vitaminsEspCheckbox
+
+local vitaminsEspLabel = Instance.new("TextLabel")
+vitaminsEspLabel.Parent = mainFrame
+vitaminsEspLabel.Text = "Vitamins ESP"
+vitaminsEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+vitaminsEspLabel.Font = Enum.Font.Gotham
+vitaminsEspLabel.TextSize = 16
+vitaminsEspLabel.BackgroundTransparency = 1
+vitaminsEspLabel.Position = UDim2.new(0, 350, 0, 208)
+vitaminsEspLabel.Size = UDim2.new(0, 120, 0, 24)
+vitaminsEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local vitaminsEspParts = {}
+local vitaminsScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowVitamins(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для витаминов
+local function createVitaminsESP(vitamins, roomNumber)
+    if not shouldShowVitamins(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(vitaminsEspParts) do
+        if esp.Vitamins == vitamins then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "VitaminsESP"
+    highlight.FillTransparency = 0.7
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = vitamins
+    highlight.Parent = vitamins
+    highlight.Enabled = vitaminsEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "VitaminsLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = vitamins
+    billboard.Parent = vitamins
+    billboard.Enabled = vitaminsEspEnabled
+    
+    local vitaminsText = Instance.new("TextLabel")
+    vitaminsText.Name = "VitaminsText"
+    vitaminsText.Size = UDim2.new(1, 0, 1, 0)
+    vitaminsText.BackgroundTransparency = 1
+    vitaminsText.Text = "VITAMINS"
+    vitaminsText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    vitaminsText.TextStrokeTransparency = 0
+    vitaminsText.Font = Enum.Font.GothamBold
+    vitaminsText.TextSize = 16
+    vitaminsText.Parent = billboard
+    
+    -- Радужная анимация
+    local hue = 0
+    local rainbowLoop
+    if vitaminsEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.FillColor = Color3.fromHSV(hue / 360, 1, 1)
+                highlight.OutlineColor = Color3.fromHSV((hue + 180) % 360 / 360, 1, 1)
+                vitaminsText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(vitaminsEspParts, {
+        Vitamins = vitamins,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск витаминов в комнате
+local function findVitaminsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Vitamins" then
+                createVitaminsESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanVitamins()
+    if vitaminsScanCooldown then return end
+    vitaminsScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #vitaminsEspParts, 1, -1 do
+        local esp = vitaminsEspParts[i]
+        if not shouldShowVitamins(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(vitaminsEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findVitaminsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    vitaminsScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateVitaminsESP()
+    for _, esp in ipairs(vitaminsEspParts) do
+        local shouldShow = shouldShowVitamins(esp.Room)
+        esp.Highlight.Enabled = vitaminsEspEnabled and shouldShow
+        esp.Billboard.Enabled = vitaminsEspEnabled and shouldShow
+    end
+end
+
+vitaminsEspCheckbox.MouseButton1Click:Connect(function()
+    vitaminsEspEnabled = not vitaminsEspEnabled
+    vitaminsEspCheckbox.BackgroundColor3 = vitaminsEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if vitaminsEspEnabled then
+        task.wait(0.5)
+        scanVitamins()
+    else
+        for _, esp in ipairs(vitaminsEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and vitaminsEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanVitamins()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if vitaminsEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowVitamins(roomNum) then
+            task.wait(1)
+            findVitaminsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление витаминов
+workspace.DescendantAdded:Connect(function(descendant)
+    if vitaminsEspEnabled and descendant.Name == "Vitamins" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowVitamins(roomNumber) then
+            task.wait(0.5)
+            createVitaminsESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении витаминов
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Vitamins" then
+        for i, esp in ipairs(vitaminsEspParts) do
+            if esp.Vitamins == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(vitaminsEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local flashlightEspEnabled = false
+local flashlightEspCheckbox = Instance.new("TextButton")
+flashlightEspCheckbox.Name = "FlashlightESPCheckbox"
+flashlightEspCheckbox.Parent = mainFrame
+flashlightEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+flashlightEspCheckbox.Position = UDim2.new(0, 20, 0, 240)
+flashlightEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+flashlightEspCheckbox.Text = ""
+flashlightEspCheckbox.BorderSizePixel = 0
+flashlightEspCheckbox.AutoButtonColor = false
+
+local flashlightEspCorner = Instance.new("UICorner")
+flashlightEspCorner.CornerRadius = UDim.new(0, 5)
+flashlightEspCorner.Parent = flashlightEspCheckbox
+
+local flashlightEspLabel = Instance.new("TextLabel")
+flashlightEspLabel.Parent = mainFrame
+flashlightEspLabel.Text = "Flashlight ESP"
+flashlightEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+flashlightEspLabel.Font = Enum.Font.Gotham
+flashlightEspLabel.TextSize = 16
+flashlightEspLabel.BackgroundTransparency = 1
+flashlightEspLabel.Position = UDim2.new(0, 50, 0, 238)
+flashlightEspLabel.Size = UDim2.new(0, 120, 0, 24)
+flashlightEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local flashlightEspParts = {}
+local flashlightScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowFlashlight(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для фонарика
+local function createFlashlightESP(flashlight, roomNumber)
+    if not shouldShowFlashlight(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(flashlightEspParts) do
+        if esp.Flashlight == flashlight then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "FlashlightESP"
+    highlight.FillTransparency = 0.8
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = flashlight
+    highlight.Parent = flashlight
+    highlight.Enabled = flashlightEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "FlashlightLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = flashlight
+    billboard.Parent = flashlight
+    billboard.Enabled = flashlightEspEnabled
+    
+    local flashlightText = Instance.new("TextLabel")
+    flashlightText.Name = "FlashlightText"
+    flashlightText.Size = UDim2.new(1, 0, 1, 0)
+    flashlightText.BackgroundTransparency = 1
+    flashlightText.Text = "FLASHLIGHT"
+    flashlightText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    flashlightText.TextStrokeTransparency = 0
+    flashlightText.Font = Enum.Font.GothamBold
+    flashlightText.TextSize = 16
+    flashlightText.Parent = billboard
+    
+    -- Радужная анимация для обводки
+    local hue = 0
+    local rainbowLoop
+    if flashlightEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.OutlineColor = Color3.fromHSV(hue / 360, 1, 1)
+                flashlightText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(flashlightEspParts, {
+        Flashlight = flashlight,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск фонариков в комнате
+local function findFlashlightsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Flashlight" then
+                createFlashlightESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanFlashlights()
+    if flashlightScanCooldown then return end
+    flashlightScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #flashlightEspParts, 1, -1 do
+        local esp = flashlightEspParts[i]
+        if not shouldShowFlashlight(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(flashlightEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findFlashlightsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    flashlightScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateFlashlightESP()
+    for _, esp in ipairs(flashlightEspParts) do
+        local shouldShow = shouldShowFlashlight(esp.Room)
+        esp.Highlight.Enabled = flashlightEspEnabled and shouldShow
+        esp.Billboard.Enabled = flashlightEspEnabled and shouldShow
+    end
+end
+
+flashlightEspCheckbox.MouseButton1Click:Connect(function()
+    flashlightEspEnabled = not flashlightEspEnabled
+    flashlightEspCheckbox.BackgroundColor3 = flashlightEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if flashlightEspEnabled then
+        task.wait(0.5)
+        scanFlashlights()
+    else
+        for _, esp in ipairs(flashlightEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and flashlightEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanFlashlights()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if flashlightEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowFlashlight(roomNum) then
+            task.wait(1)
+            findFlashlightsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление фонариков
+workspace.DescendantAdded:Connect(function(descendant)
+    if flashlightEspEnabled and descendant.Name == "Flashlight" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowFlashlight(roomNumber) then
+            task.wait(0.5)
+            createFlashlightESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении фонарика
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Flashlight" then
+        for i, esp in ipairs(flashlightEspParts) do
+            if esp.Flashlight == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(flashlightEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local candleEspEnabled = false
+local candleEspCheckbox = Instance.new("TextButton")
+candleEspCheckbox.Name = "CandleESPCheckbox"
+candleEspCheckbox.Parent = mainFrame
+candleEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+candleEspCheckbox.Position = UDim2.new(0, 170, 0, 240)
+candleEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+candleEspCheckbox.Text = ""
+candleEspCheckbox.BorderSizePixel = 0
+candleEspCheckbox.AutoButtonColor = false
+
+local candleEspCorner = Instance.new("UICorner")
+candleEspCorner.CornerRadius = UDim.new(0, 5)
+candleEspCorner.Parent = candleEspCheckbox
+
+local candleEspLabel = Instance.new("TextLabel")
+candleEspLabel.Parent = mainFrame
+candleEspLabel.Text = "Candle ESP"
+candleEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+candleEspLabel.Font = Enum.Font.Gotham
+candleEspLabel.TextSize = 16
+candleEspLabel.BackgroundTransparency = 1
+candleEspLabel.Position = UDim2.new(0, 200, 0, 238)
+candleEspLabel.Size = UDim2.new(0, 120, 0, 24)
+candleEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local candleEspParts = {}
+local candleScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowCandle(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для свечи
+local function createCandleESP(candle, roomNumber)
+    if not shouldShowCandle(roomNumber) then return end
+    
+    -- Проверяем, можно ли подобрать свечу (есть PickedUpEvent)
+    if not candle:FindFirstChild("PickedUpEvent") then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(candleEspParts) do
+        if esp.Candle == candle then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "CandleESP"
+    highlight.FillTransparency = 0.8
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = candle
+    highlight.Parent = candle
+    highlight.Enabled = candleEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "CandleLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = candle
+    billboard.Parent = candle
+    billboard.Enabled = candleEspEnabled
+    
+    local candleText = Instance.new("TextLabel")
+    candleText.Name = "CandleText"
+    candleText.Size = UDim2.new(1, 0, 1, 0)
+    candleText.BackgroundTransparency = 1
+    candleText.Text = "CANDLE"
+    candleText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    candleText.TextStrokeTransparency = 0
+    candleText.Font = Enum.Font.GothamBold
+    candleText.TextSize = 16
+    candleText.Parent = billboard
+    
+    -- Радужная анимация
+    local hue = 0
+    local rainbowLoop
+    if candleEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.FillColor = Color3.fromHSV(hue / 360, 1, 1)
+                highlight.OutlineColor = Color3.fromHSV((hue + 180) % 360 / 360, 1, 1)
+                candleText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(candleEspParts, {
+        Candle = candle,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск свечей в комнате
+local function findCandlesInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Candle" then
+                createCandleESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanCandles()
+    if candleScanCooldown then return end
+    candleScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #candleEspParts, 1, -1 do
+        local esp = candleEspParts[i]
+        if not shouldShowCandle(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(candleEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findCandlesInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    candleScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateCandleESP()
+    for _, esp in ipairs(candleEspParts) do
+        local shouldShow = shouldShowCandle(esp.Room)
+        esp.Highlight.Enabled = candleEspEnabled and shouldShow
+        esp.Billboard.Enabled = candleEspEnabled and shouldShow
+    end
+end
+
+candleEspCheckbox.MouseButton1Click:Connect(function()
+    candleEspEnabled = not candleEspEnabled
+    candleEspCheckbox.BackgroundColor3 = candleEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if candleEspEnabled then
+        task.wait(0.5)
+        scanCandles()
+    else
+        for _, esp in ipairs(candleEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and candleEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanCandles()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if candleEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowCandle(roomNum) then
+            task.wait(1)
+            findCandlesInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление свечей
+workspace.DescendantAdded:Connect(function(descendant)
+    if candleEspEnabled and descendant.Name == "Candle" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowCandle(roomNumber) then
+            task.wait(0.5)
+            createCandleESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении свечи
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Candle" then
+        for i, esp in ipairs(candleEspParts) do
+            if esp.Candle == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(candleEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local crucifixEspEnabled = false
+local crucifixEspCheckbox = Instance.new("TextButton")
+crucifixEspCheckbox.Name = "CrucifixESPCheckbox"
+crucifixEspCheckbox.Parent = mainFrame
+crucifixEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+crucifixEspCheckbox.Position = UDim2.new(0, 320, 0, 240)
+crucifixEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+crucifixEspCheckbox.Text = ""
+crucifixEspCheckbox.BorderSizePixel = 0
+crucifixEspCheckbox.AutoButtonColor = false
+
+local crucifixEspCorner = Instance.new("UICorner")
+crucifixEspCorner.CornerRadius = UDim.new(0, 5)
+crucifixEspCorner.Parent = crucifixEspCheckbox
+
+local crucifixEspLabel = Instance.new("TextLabel")
+crucifixEspLabel.Parent = mainFrame
+crucifixEspLabel.Text = "Crucifix ESP"
+crucifixEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+crucifixEspLabel.Font = Enum.Font.Gotham
+crucifixEspLabel.TextSize = 16
+crucifixEspLabel.BackgroundTransparency = 1
+crucifixEspLabel.Position = UDim2.new(0, 350, 0, 238)
+crucifixEspLabel.Size = UDim2.new(0, 120, 0, 24)
+crucifixEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local crucifixEspParts = {}
+local crucifixScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowCrucifix(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для креста
+local function createCrucifixESP(crucifix, roomNumber)
+    if not shouldShowCrucifix(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(crucifixEspParts) do
+        if esp.Crucifix == crucifix then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "CrucifixESP"
+    highlight.FillTransparency = 0.8
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = crucifix
+    highlight.Parent = crucifix
+    highlight.Enabled = crucifixEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "CrucifixLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = crucifix
+    billboard.Parent = crucifix
+    billboard.Enabled = crucifixEspEnabled
+    
+    local crucifixText = Instance.new("TextLabel")
+    crucifixText.Name = "CrucifixText"
+    crucifixText.Size = UDim2.new(1, 0, 1, 0)
+    crucifixText.BackgroundTransparency = 1
+    crucifixText.Text = "CRUCIFIX"
+    crucifixText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    crucifixText.TextStrokeTransparency = 0
+    crucifixText.Font = Enum.Font.GothamBold
+    crucifixText.TextSize = 16
+    crucifixText.Parent = billboard
+    
+    -- Радужная анимация
+    local hue = 0
+    local rainbowLoop
+    if crucifixEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.FillColor = Color3.fromHSV(hue / 360, 1, 1)
+                highlight.OutlineColor = Color3.fromHSV((hue + 180) % 360 / 360, 1, 1)
+                crucifixText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(crucifixEspParts, {
+        Crucifix = crucifix,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск крестов в комнате
+local function findCrucifixesInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Crucifix" then
+                createCrucifixESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanCrucifixes()
+    if crucifixScanCooldown then return end
+    crucifixScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #crucifixEspParts, 1, -1 do
+        local esp = crucifixEspParts[i]
+        if not shouldShowCrucifix(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(crucifixEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findCrucifixesInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    crucifixScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateCrucifixESP()
+    for _, esp in ipairs(crucifixEspParts) do
+        local shouldShow = shouldShowCrucifix(esp.Room)
+        esp.Highlight.Enabled = crucifixEspEnabled and shouldShow
+        esp.Billboard.Enabled = crucifixEspEnabled and shouldShow
+    end
+end
+
+crucifixEspCheckbox.MouseButton1Click:Connect(function()
+    crucifixEspEnabled = not crucifixEspEnabled
+    crucifixEspCheckbox.BackgroundColor3 = crucifixEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if crucifixEspEnabled then
+        task.wait(0.5)
+        scanCrucifixes()
+    else
+        for _, esp in ipairs(crucifixEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and crucifixEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanCrucifixes()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if crucifixEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowCrucifix(roomNum) then
+            task.wait(1)
+            findCrucifixesInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление крестов
+workspace.DescendantAdded:Connect(function(descendant)
+    if crucifixEspEnabled and descendant.Name == "Crucifix" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowCrucifix(roomNumber) then
+            task.wait(0.5)
+            createCrucifixESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении креста
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Crucifix" then
+        for i, esp in ipairs(crucifixEspParts) do
+            if esp.Crucifix == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(crucifixEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local coinEspEnabled = false
+local coinEspCheckbox = Instance.new("TextButton")
+coinEspCheckbox.Name = "CoinESPCheckbox"
+coinEspCheckbox.Parent = mainFrame
+coinEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+coinEspCheckbox.Position = UDim2.new(0, 20, 0, 270)
+coinEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+coinEspCheckbox.Text = ""
+coinEspCheckbox.BorderSizePixel = 0
+coinEspCheckbox.AutoButtonColor = false
+
+local coinEspCorner = Instance.new("UICorner")
+coinEspCorner.CornerRadius = UDim.new(0, 5)
+coinEspCorner.Parent = coinEspCheckbox
+
+local coinEspLabel = Instance.new("TextLabel")
+coinEspLabel.Parent = mainFrame
+coinEspLabel.Text = "Coin ESP"
+coinEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+coinEspLabel.Font = Enum.Font.Gotham
+coinEspLabel.TextSize = 16
+coinEspLabel.BackgroundTransparency = 1
+coinEspLabel.Position = UDim2.new(0, 50, 0, 268)
+coinEspLabel.Size = UDim2.new(0, 120, 0, 24)
+coinEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local coinEspParts = {}
+local coinScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowCoin(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для монет
+local function createCoinESP(coin, roomNumber)
+    if not shouldShowCoin(roomNumber) then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(coinEspParts) do
+        if esp.Coin == coin then return end
+    end
+    
+    -- Получаем значение монет из атрибута GoldValue
+    local goldValue = coin:GetAttribute("GoldValue") or 0
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "CoinESP"
+    highlight.FillColor = Color3.fromRGB(255, 215, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(205, 165, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = coin
+    highlight.Parent = coin
+    highlight.Enabled = coinEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "CoinLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = coin
+    billboard.Parent = coin
+    billboard.Enabled = coinEspEnabled
+    
+    local coinText = Instance.new("TextLabel")
+    coinText.Name = "CoinText"
+    coinText.Size = UDim2.new(1, 0, 1, 0)
+    coinText.BackgroundTransparency = 1
+    coinText.Text = goldValue .. " COINS"
+    coinText.TextColor3 = Color3.fromRGB(255, 215, 0)
+    coinText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    coinText.TextStrokeTransparency = 0
+    coinText.Font = Enum.Font.GothamBold
+    coinText.TextSize = 16
+    coinText.Parent = billboard
+    
+    table.insert(coinEspParts, {
+        Coin = coin,
+        Highlight = highlight,
+        Billboard = billboard,
+        GoldValue = goldValue,
+        Room = roomNumber
+    })
+end
+
+-- Поиск монет в комнате
+local function findCoinsInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "GoldPile" then
+                createCoinESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanCoins()
+    if coinScanCooldown then return end
+    coinScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #coinEspParts, 1, -1 do
+        local esp = coinEspParts[i]
+        if not shouldShowCoin(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            table.remove(coinEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findCoinsInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    coinScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateCoinESP()
+    for _, esp in ipairs(coinEspParts) do
+        local shouldShow = shouldShowCoin(esp.Room)
+        esp.Highlight.Enabled = coinEspEnabled and shouldShow
+        esp.Billboard.Enabled = coinEspEnabled and shouldShow
+    end
+end
+
+coinEspCheckbox.MouseButton1Click:Connect(function()
+    coinEspEnabled = not coinEspEnabled
+    coinEspCheckbox.BackgroundColor3 = coinEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if coinEspEnabled then
+        task.wait(0.5)
+        scanCoins()
+    else
+        for _, esp in ipairs(coinEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and coinEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanCoins()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if coinEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowCoin(roomNum) then
+            task.wait(1)
+            findCoinsInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление монет
+workspace.DescendantAdded:Connect(function(descendant)
+    if coinEspEnabled and descendant.Name == "GoldPile" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowCoin(roomNumber) then
+            task.wait(0.5)
+            createCoinESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении монет
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "GoldPile" then
+        for i, esp in ipairs(coinEspParts) do
+            if esp.Coin == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                table.remove(coinEspParts, i)
+                break
+            end
+        end
+    end
+end)
+local lighterEspEnabled = false
+local lighterEspCheckbox = Instance.new("TextButton")
+lighterEspCheckbox.Name = "LighterESPCheckbox"
+lighterEspCheckbox.Parent = mainFrame
+lighterEspCheckbox.Size = UDim2.new(0, 20, 0, 20)
+lighterEspCheckbox.Position = UDim2.new(0, 170, 0, 270)
+lighterEspCheckbox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+lighterEspCheckbox.Text = ""
+lighterEspCheckbox.BorderSizePixel = 0
+lighterEspCheckbox.AutoButtonColor = false
+
+local lighterEspCorner = Instance.new("UICorner")
+lighterEspCorner.CornerRadius = UDim.new(0, 5)
+lighterEspCorner.Parent = lighterEspCheckbox
+
+local lighterEspLabel = Instance.new("TextLabel")
+lighterEspLabel.Parent = mainFrame
+lighterEspLabel.Text = "Lighter ESP"
+lighterEspLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+lighterEspLabel.Font = Enum.Font.Gotham
+lighterEspLabel.TextSize = 16
+lighterEspLabel.BackgroundTransparency = 1
+lighterEspLabel.Position = UDim2.new(0, 200, 0, 268)
+lighterEspLabel.Size = UDim2.new(0, 120, 0, 24)
+lighterEspLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Анти-лаг система
+local lighterEspParts = {}
+local lighterScanCooldown = false
+
+-- Фильтр комнат: только +2 вперед от текущей
+local function shouldShowLighter(roomNumber)
+    local current = currentRoom
+    return roomNumber >= current and roomNumber <= current + 2
+end
+
+-- Оптимизированное создание ESP для зажигалки
+local function createLighterESP(lighter, roomNumber)
+    if not shouldShowLighter(roomNumber) then return end
+    
+    -- Проверяем, можно ли подобрать зажигалку (есть PickedUpEvent)
+    if not lighter:FindFirstChild("PickedUpEvent") then return end
+    
+    -- Проверяем, не создан ли уже ESP
+    for _, esp in ipairs(lighterEspParts) do
+        if esp.Lighter == lighter then return end
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "LighterESP"
+    highlight.FillTransparency = 0.8
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = lighter
+    highlight.Parent = lighter
+    highlight.Enabled = lighterEspEnabled
+    
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "LighterLabel"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = lighter
+    billboard.Parent = lighter
+    billboard.Enabled = lighterEspEnabled
+    
+    local lighterText = Instance.new("TextLabel")
+    lighterText.Name = "LighterText"
+    lighterText.Size = UDim2.new(1, 0, 1, 0)
+    lighterText.BackgroundTransparency = 1
+    lighterText.Text = "LIGHTER"
+    lighterText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    lighterText.TextStrokeTransparency = 0
+    lighterText.Font = Enum.Font.GothamBold
+    lighterText.TextSize = 16
+    lighterText.Parent = billboard
+    
+    -- Радужная анимация
+    local hue = 0
+    local rainbowLoop
+    if lighterEspEnabled then
+        rainbowLoop = task.spawn(function()
+            while highlight.Parent do
+                hue = (hue + 2) % 360
+                highlight.FillColor = Color3.fromHSV(hue / 360, 1, 1)
+                highlight.OutlineColor = Color3.fromHSV((hue + 180) % 360 / 360, 1, 1)
+                lighterText.TextColor3 = Color3.fromHSV(hue / 360, 1, 1)
+                task.wait(0.05)
+            end
+        end)
+    end
+    
+    table.insert(lighterEspParts, {
+        Lighter = lighter,
+        Highlight = highlight,
+        Billboard = billboard,
+        RainbowLoop = rainbowLoop,
+        Room = roomNumber
+    })
+end
+
+-- Поиск зажигалок в комнате
+local function findLightersInRoom(room, roomNumber)
+    if not room then return end
+    
+    local function scanRecursive(parent)
+        for _, child in pairs(parent:GetChildren()) do
+            if child.Name == "Lighter" then
+                createLighterESP(child, roomNumber)
+            end
+            scanRecursive(child)
+        end
+    end
+    
+    scanRecursive(room)
+end
+
+-- Оптимизированное сканирование с задержкой
+local function scanLighters()
+    if lighterScanCooldown then return end
+    lighterScanCooldown = true
+    
+    -- Обновляем текущую комнату
+    currentRoom = getCurrentPlayerRoom()
+    
+    -- Очищаем старые ESP которые вне диапазона
+    for i = #lighterEspParts, 1, -1 do
+        local esp = lighterEspParts[i]
+        if not shouldShowLighter(esp.Room) then
+            esp.Highlight:Destroy()
+            esp.Billboard:Destroy()
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+            table.remove(lighterEspParts, i)
+        end
+    end
+    
+    -- Сканируем только нужные комнаты
+    for i = currentRoom, currentRoom + 2 do
+        local room = workspace.CurrentRooms:FindFirstChild(tostring(i))
+        if room then
+            findLightersInRoom(room, i)
+        end
+        task.wait(0.1)
+    end
+    
+    task.wait(1)
+    lighterScanCooldown = false
+end
+
+-- Обновление видимости ESP
+local function updateLighterESP()
+    for _, esp in ipairs(lighterEspParts) do
+        local shouldShow = shouldShowLighter(esp.Room)
+        esp.Highlight.Enabled = lighterEspEnabled and shouldShow
+        esp.Billboard.Enabled = lighterEspEnabled and shouldShow
+    end
+end
+
+lighterEspCheckbox.MouseButton1Click:Connect(function()
+    lighterEspEnabled = not lighterEspEnabled
+    lighterEspCheckbox.BackgroundColor3 = lighterEspEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 60)
+    
+    if lighterEspEnabled then
+        task.wait(0.5)
+        scanLighters()
+    else
+        for _, esp in ipairs(lighterEspParts) do
+            esp.Highlight.Enabled = false
+            esp.Billboard.Enabled = false
+            if esp.RainbowLoop then
+                task.cancel(esp.RainbowLoop)
+            end
+        end
+    end
+end)
+
+-- Отслеживаем движение игрока
+task.spawn(function()
+    while true do
+        task.wait(2)
+        
+        local character = LocalPlayer.Character
+        if character and lighterEspEnabled then
+            local hrp = character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                local currentPos = hrp.Position
+                local distanceMoved = (currentPos - lastPlayerPos).Magnitude
+                
+                if distanceMoved > 10 then
+                    lastPlayerPos = currentPos
+                    scanLighters()
+                end
+            end
+        end
+    end
+end)
+
+-- Отслеживаем новые комнаты
+workspace.CurrentRooms.ChildAdded:Connect(function(child)
+    if lighterEspEnabled and tonumber(child.Name) then
+        local roomNum = tonumber(child.Name)
+        if shouldShowLighter(roomNum) then
+            task.wait(1)
+            findLightersInRoom(child, roomNum)
+        end
+    end
+end)
+
+-- Отслеживаем появление зажигалок
+workspace.DescendantAdded:Connect(function(descendant)
+    if lighterEspEnabled and descendant.Name == "Lighter" then
+        local current = descendant
+        local roomNumber = nil
+        
+        while current and current ~= workspace do
+            if current.Parent and tonumber(current.Parent.Name) and current.Parent.Parent == workspace.CurrentRooms then
+                roomNumber = tonumber(current.Parent.Name)
+                break
+            end
+            current = current.Parent
+        end
+        
+        if roomNumber and shouldShowLighter(roomNumber) then
+            task.wait(0.5)
+            createLighterESP(descendant, roomNumber)
+        end
+    end
+end)
+
+-- Очищаем ESP при удалении зажигалки
+workspace.DescendantRemoving:Connect(function(descendant)
+    if descendant.Name == "Lighter" then
+        for i, esp in ipairs(lighterEspParts) do
+            if esp.Lighter == descendant then
+                esp.Highlight:Destroy()
+                esp.Billboard:Destroy()
+                if esp.RainbowLoop then
+                    task.cancel(esp.RainbowLoop)
+                end
+                table.remove(lighterEspParts, i)
+                break
+            end
+        end
+    end
+end)
